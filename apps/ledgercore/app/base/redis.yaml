@@ -1,0 +1,96 @@
+# Celery broker and result backend for LedgerCore (Phase 3 decision: Redis +
+# one Celery worker, not in the original architecture). Ephemeral on purpose:
+# no persistence, so queued tasks (PDF, e-mails, webhooks) are lost if this pod
+# restarts. Accepted for the MVP; also backs the API rate limiter (fail-open).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledgercore-redis
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ledgercore-redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ledgercore-redis
+        app.kubernetes.io/component: redis
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999 # redis user of the official image (non-numeric USER in the image)
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:8.4-alpine@sha256:c64b96d6536e15e0ab770ad32fd52e8022ba87cd2c3bcc97c031e50a75176ad3
+          args: ["--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "noeviction"]
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 20
+          resources:
+            requests:
+              memory: 64Mi
+              cpu: 25m
+            limits:
+              memory: 128Mi
+              cpu: 200m
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledgercore-redis
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ledgercore-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+# API, worker and migration pods (app.kubernetes.io/name: ledgercore) -> Redis.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-app-to-redis
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ledgercore-redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ledgercore
+      ports:
+        - protocol: TCP
+          port: 6379

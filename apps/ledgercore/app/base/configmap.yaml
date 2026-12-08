@@ -1,0 +1,13 @@
+# Non-secret settings shared by the API and the worker (pydantic-settings reads
+# them from the environment, case-insensitive).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ledgercore-config
+data:
+  REDIS_URL: redis://ledgercore-redis:6379/0
+  # Read-only root filesystem: caches (fontconfig for WeasyPrint) go to /tmp.
+  HOME: /tmp
+  XDG_CACHE_HOME: /tmp/.cache
+  # SENDGRID_API_KEY is not set yet: e-mails fail in the worker until it is
+  # added to ledgercore-app-secrets (decision of 2026-12-08).

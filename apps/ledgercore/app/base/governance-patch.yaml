@@ -1,5 +1,10 @@
-# Architecture §11.2 values for ledgercore.
-# Quota includes the CNPG pods and Barman Cloud Plugin sidecars (§11.2).
+# Quota for the whole ledgercore namespace (Phase 3, 2026-12-08). Memory
+# requests / limits it must hold:
+#   CNPG 2 x (postgres 512/512 + Barman sidecar 256/512)   1536 / 2048 Mi
+#   API 2 x 128/512 + 1 rollout surge pod 128/512            384 / 1536 Mi
+#   Celery worker 256/512, Redis 64/128, migration Job 128/256  448 / 896 Mi
+#   total                                                   2368 / 4480 Mi
+# Architecture §11.2 still has the pre-Phase 3 figures (to update).
 
 apiVersion: v1
 kind: ResourceQuota
@@ -7,9 +12,9 @@ metadata:
   name: quota
 spec:
   hard:
-    requests.memory: 1536Mi
-    limits.memory: 2560Mi
-    requests.cpu: "1"
-    limits.cpu: "2"
+    requests.memory: 2560Mi
+    limits.memory: 4608Mi
+    requests.cpu: 1500m
+    limits.cpu: 3500m
     persistentvolumeclaims: "2"
     services.loadbalancers: "0"

@@ -4,7 +4,11 @@ namespace: ledgercore
 # The Namespace itself (PSA restricted) is created at wave -1 by
 # infrastructure/namespaces, so the -db Application (wave 3) can use it.
 resources:
+  - configmap.yaml
   - deployment.yaml
+  - worker.yaml
+  - redis.yaml
+  - migrate-job.yaml
   - service.yaml
   - ingress.yaml
   - ingress-http-redirect.yaml
@@ -12,6 +16,8 @@ resources:
 components:
   - ../../../_components/netpol-baseline
   - ../../../_components/governance
+generators:
+  - secret-generator.yaml
 patches:
   - path: governance-patch.yaml
 labels:

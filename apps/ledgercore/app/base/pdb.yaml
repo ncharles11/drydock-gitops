@@ -7,3 +7,4 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: ledgercore
+      app.kubernetes.io/component: server # API pods only, not the worker
