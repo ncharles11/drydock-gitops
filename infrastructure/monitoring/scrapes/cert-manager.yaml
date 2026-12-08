@@ -1,0 +1,16 @@
+# cert-manager controller metrics (certmanager_certificate_expiration_timestamp_seconds)
+# feed CertificateExpiringSoon (alert-rules/certs.yaml). Without this scrape the
+# series is absent and the alert can never fire.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: cert-manager
+spec:
+  namespaceSelector:
+    matchNames: [cert-manager]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cert-manager
+      app.kubernetes.io/component: controller
+  endpoints:
+    - port: http-metrics

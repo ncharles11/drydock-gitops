@@ -77,3 +77,25 @@ grafana:
     dashboards:
       enabled: true
       searchNamespace: monitoring
+    resources:
+      requests: {cpu: 10m, memory: 64Mi}
+      limits: {cpu: 100m, memory: 128Mi}
+
+# The alert set is the repo-side one (alert-rules/, §10.2). The upstream default
+# rules are fetched from GitHub at runtime (not pinned) and include Watchdog and
+# control-plane alerts that k3s does not expose: they would page Discord.
+defaultRules:
+  enabled: false
+
+prometheus-node-exporter:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {cpu: 200m, memory: 64Mi}
+kube-state-metrics:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {cpu: 200m, memory: 128Mi}
+victoria-metrics-operator:
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: 300m, memory: 256Mi}

@@ -7,5 +7,6 @@ resources:
   - alert-rules/certs.yaml
   - alert-rules/backups.yaml
   - alert-rules/saturation.yaml
+  - scrapes/cert-manager.yaml
 generators:
   - secrets/secret-generator.yaml

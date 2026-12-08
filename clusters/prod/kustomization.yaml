@@ -14,7 +14,7 @@ resources:
   - infrastructure/barman-cloud-plugin.yaml
   # wave 2
   - infrastructure/traefik-config.yaml
-  # infrastructure/monitoring.yaml  # enabled in Phase 4
+  - infrastructure/monitoring.yaml
   # infrastructure/logging.yaml  # enabled in Phase 4
   # wave 3
   - apps/ledgercore-db.yaml
