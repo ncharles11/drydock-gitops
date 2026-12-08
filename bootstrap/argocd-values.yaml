@@ -40,6 +40,8 @@ repoServer:
       value: /.config
     - name: SOPS_AGE_KEY_FILE
       value: /.config/sops/age/keys.txt
+    - name: PATH
+      value: /opt/ksops-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
   volumes:
     # KSOPS >= 4.5 ships without a shell, so the usual "copy in an init
     # container" pattern fails. The image is mounted read-only as an image
@@ -52,12 +54,11 @@ repoServer:
       secret:
         secretName: sops-age
   volumeMounts:
-    - mountPath: /usr/local/bin/kustomize
+    # Image volumes only accept a directory subPath: mount the image's bin
+    # directory and put it first in PATH (kustomize + ksops from KSOPS).
+    - mountPath: /opt/ksops-bin
       name: ksops
-      subPath: usr/local/bin/kustomize
-    - mountPath: /usr/local/bin/ksops
-      name: ksops
-      subPath: usr/local/bin/ksops
+      subPath: usr/local/bin
     - mountPath: /.config/sops/age
       name: sops-age
   resources:
