@@ -342,6 +342,4 @@ Deployment is continuous. A commit to `main` is applied by Argo CD within about 
 
 ## License
 
-<!-- TODO: verify. No LICENSE file exists in this repository yet. -->
-
-To be decided. No license is granted until a LICENSE file is added.
+MIT. See [LICENSE](LICENSE).
