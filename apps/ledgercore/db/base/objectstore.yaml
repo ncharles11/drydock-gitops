@@ -22,11 +22,13 @@ spec:
       compression: gzip
   instanceSidecarConfiguration:
     resources:
+      # barman-cloud-backup (Python + boto3 multipart upload) was OOMKilled
+      # at 128Mi during the first base backup; WAL archiving alone fits.
       requests:
-        memory: 128Mi
+        memory: 256Mi
         cpu: 50m
       limits:
-        memory: 128Mi
+        memory: 512Mi
         cpu: 200m
     # R-10: enable only if OCI rejects the new AWS SDK checksums (Phase 2).
     # env:
