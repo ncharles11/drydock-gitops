@@ -8,6 +8,6 @@ components:
 - ../../../../_components/issuer-prod
 # Written by CI (`kustomize edit set image`): never :latest, always a digest.
 images:
-- digest: sha256:0a5c34492e3cb75d06d34429e8bba149175f316c9f22ec9d959842a2a9b1e1a4
+- digest: sha256:fd81709447d0122420cc605e3e3fad47c3914cbd5c852a081d96c0ec766a0721
   name: ghcr.io/ncharles11/ledgercore
   newName: ghcr.io/ncharles11/ledgercore
