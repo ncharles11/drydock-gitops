@@ -18,7 +18,7 @@ resources:
   # infrastructure/logging.yaml  # enabled in Phase 4
   # wave 3
   - apps/ledgercore-db.yaml
-  # apps/lookout-db.yaml  # enabled in Phase 5: TimescaleDB image from the Phase 2 PoC
+  # apps/lookout-db.yaml  # enabled in Phase 5 (TimescaleDB image validated by the Phase 2 PoC)
   # wave 4
   # apps/ledgercore.yaml  # enabled in Phase 3: needs the first CI image
   # apps/lookout.yaml  # enabled in Phase 5

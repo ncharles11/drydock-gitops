@@ -6,7 +6,10 @@ metadata:
   name: lookout-db
 spec:
   instances: 2
-  imageName: ghcr.io/ncharles11/cnpg-timescaledb:18-TODO # Plan A custom ARM64 image (Decision Q-03); Plan B: ghcr.io/cloudnative-pg/postgresql:18.4-minimal-trixie
+  # Plan A (Decision Q-03), validated by the Phase 2 PoC of 2026-12-08: the 4
+  # exit criteria of architecture §8.5 passed. Built by drydock-infra
+  # images/cnpg-timescaledb (PostgreSQL 18.7 + TimescaleDB 2.32.2).
+  imageName: ghcr.io/ncharles11/cnpg-timescaledb:18.7-ts2.32.2@sha256:b86d4915064532f177fcc840b811f6ae51fe3d87293f06bf15468bfe93ed95de
   primaryUpdateStrategy: unsupervised
   # Failover budget < 30 s includes detection (Decision Q-04, R-16).
   failoverDelay: 0
