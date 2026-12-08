@@ -1,0 +1,18 @@
+# Architecture §10.2. Expressions are Proposed starting points; check metric
+# names against the deployed versions.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: drydock-certs
+spec:
+  groups:
+    - name: drydock-certs
+      interval: 30s
+      rules:
+        - alert: CertificateExpiringSoon
+          expr: certmanager_certificate_expiration_timestamp_seconds - time() < 14 * 86400
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 14 days"

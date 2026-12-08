@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anomacheck
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: anomacheck
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: anomacheck
+        app.kubernetes.io/component: server
+    spec:
+      automountServiceAccountToken: false
+      # Pod-level baseline (spec §5.1, architecture §5.4).
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: anomacheck
+          image: ghcr.io/ncharles11/anomacheck # digest set by CI in overlays/prod
+          ports:
+            - name: http
+              containerPort: 8080 # TODO: confirm app port
+            - name: metrics
+              containerPort: 9090 # TODO: confirm metrics port
+          env:
+            # Writable caches for TensorFlow/OpenCV/matplotlib (§5.4). TODO: confirm paths.
+            - name: HOME
+              value: /home/app
+            - name: MPLCONFIGDIR
+              value: /tmp/matplotlib
+          readinessProbe:
+            httpGet:
+              path: /readyz # TODO: confirm probe path
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz # TODO: confirm probe path
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 3Gi
+              cpu: 500m
+            limits:
+              memory: 3Gi
+              cpu: "2"
+          # Container-level baseline (spec §5.1, architecture §5.4).
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /home/app/.cache
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}

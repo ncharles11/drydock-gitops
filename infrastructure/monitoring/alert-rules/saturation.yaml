@@ -1,0 +1,32 @@
+# Architecture §10.2. Expressions are Proposed starting points; check metric
+# names against the deployed versions.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: drydock-saturation
+spec:
+  groups:
+    - name: drydock-saturation
+      interval: 30s
+      rules:
+        - alert: NodeCPUSaturation
+          expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CPU above 85% on {{ $labels.instance }}"
+        - alert: NodeMemorySaturation
+          expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Memory above 85% on {{ $labels.instance }}"
+        - alert: NodeDiskSaturation
+          expr: 1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} > 0.85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Root filesystem above 85% on {{ $labels.instance }}"

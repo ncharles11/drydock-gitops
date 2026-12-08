@@ -1,0 +1,27 @@
+# Before syncing, edit BY HAND in one explicit commit (runbook checklist):
+#   - externalClusters[origin] serverName = the CURRENT origin archive,
+#   - plugins[] serverName = lookout-db-dr-<YYYYMMDD>t<HHMM> (UTC), never reused.
+# Commit message example:
+#   dr(lookout-db): recover from lookout-db, archive to lookout-db-dr-20261119t1430
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: lookout-db
+spec:
+  bootstrap:
+    initdb: null # removed: replaced by recovery
+    recovery:
+      source: origin
+  externalClusters:
+    - name: origin
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: lookout-store
+          serverName: lookout-db # TODO: current origin archive
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: lookout-store
+        serverName: lookout-db-dr-YYYYMMDDtHHMM # TODO: set the timestamp before syncing

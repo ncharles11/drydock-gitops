@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Nominal operation and the single isolated production DR drill (§6.5).
+patches:
+  - target:
+      kind: Ingress
+      annotationSelector: cert-manager.io/cluster-issuer
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/cert-manager.io~1cluster-issuer
+        value: letsencrypt-prod

@@ -1,0 +1,18 @@
+# Architecture §10.2. Expressions are Proposed starting points; check metric
+# names against the deployed versions.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: drydock-node
+spec:
+  groups:
+    - name: drydock-node
+      interval: 30s
+      rules:
+        - alert: NodeNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Node {{ $labels.node }} is NotReady"

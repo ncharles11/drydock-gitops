@@ -1,0 +1,30 @@
+# AC-6 (a): deploy in a test namespace, record the Discord message timestamp
+# (PodCrashLooping must arrive in < 5 min), then delete the namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: alert-test
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crashloop
+  namespace: alert-test
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: crash
+      image: busybox:1.37.0
+      command: ["sh", "-c", "exit 1"]
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {cpu: 50m, memory: 32Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]

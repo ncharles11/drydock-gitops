@@ -1,0 +1,41 @@
+# Architecture §8.1. Asynchronous streaming replication (Decision Q-04): CNPG
+# default, so there is deliberately NO postgresql.synchronous block.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ledgercore-db
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.4-minimal-trixie
+  primaryUpdateStrategy: unsupervised
+  # Failover budget < 30 s includes detection (Decision Q-04, R-16).
+  failoverDelay: 0
+  storage:
+    storageClass: local-path # allowed: replicated at DB level (§8.2)
+    size: 5Gi
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+  postgresql:
+    parameters:
+      archive_timeout: "10min" # Decision Q-09, capped by RPO < 15 min (§8.4)
+      shared_buffers: "128MB"
+  bootstrap:
+    initdb:
+      database: ledgercore
+      owner: ledgercore
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: ledgercore-store
+        serverName: ledgercore-db
+  # request == limit for databases (§11.1).
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 100m
+    limits:
+      memory: 512Mi
+      cpu: 500m

@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: namespaces
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  # Namespaces with Pod Security Admission labels (§5.4, §6.4 wave -1).
+  source:
+    repoURL: https://github.com/ncharles11/drydock-gitops.git
+    targetRevision: main
+    path: infrastructure/namespaces
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

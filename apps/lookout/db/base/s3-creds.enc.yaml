@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: lookout-s3-creds
+type: Opaque
+stringData:
+    ACCESS_KEY_ID: ENC[AES256_GCM,data:MPxTReoYdluL0NA7MFSHd4hfIQhCuBcysbJZNIEjVPP/ChXG9w4peg==,iv:7UftDXoUVV/J2v4tIKuH5uAkNNFDDv+lJkuKxi2F1NU=,tag:RgFPrsbVCHNEE8mMxXTHJw==,type:str]
+    ACCESS_SECRET_KEY: ENC[AES256_GCM,data:hzzTp7bhsIRLKIuXF4eq3FQzDAxjwA3l/hUt9MvXNVD4218xJq61m+o/cRo=,iv:N5WMTg9IOV6jQlnLi5Klb3SvG65PwORivtD5SknCqjs=,tag:9LzYALJ9wQWE2VuV5mrq6g==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSArSjJXUk84QWpPekhFbDZk
+            anNYYnErU3ZoUFlpdnExaTd4VS9ZY3hPakhJCjd5NW02WlloZFNYUkMwcWdYbzdH
+            N3g5R2tRRTFsMlpMN1R6cjJqdkFqQVUKLS0tIHZEMWlydVl3R1daRTYyNDZtVlFE
+            d2gvQXFLNE15dWxIZ202QXNDTkFTTXMKUYJECA6Jh9jPXZQTlvfxcSEmlcYWOerm
+            n2qyNSjTnOvbsflEMbAWVyz+G7vTLQKil2Avq0hbVyqAdWlQXOMsDA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age13873ez4j4er2ueh74lrwq42pvezdfhyac60s9d6aatxsazs545wsrsgla5
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-08T15:36:20Z"
+    mac: ENC[AES256_GCM,data:1mPrSJqg7/6eeMit3mhBv5yiIQRnhyh56ZSZOB1yCnPARQQF2Sl++wRvhm8+9e+IsujP/+bGQDSdTQFDUcwKo4YkPJi9MAZ4UvSTgig7qSnus8sOhqC6cUV/GvPYcIbAhOEUsYQ/DUX7iGhaWL/u1Q60Cr9YhCJ41taioZugNps=,iv:EX+CkFlF8A4Ml1iuZhuvBwHOXEqMGS6nFO1DNaGsRzE=,tag:TMMB8RZsIpUzDrmR+b2UyQ==,type:str]
+    version: 3.13.3

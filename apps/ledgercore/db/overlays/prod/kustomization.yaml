@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Steady state: bootstrap.initdb, plugin serverName ledgercore-db (from base).
+# After a DR drill, a follow-up commit makes the new serverName the origin
+# here, for the next DR (§9.1 rule 3).
+resources:
+  - ../../base

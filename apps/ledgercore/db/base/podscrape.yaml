@@ -1,0 +1,15 @@
+# CNPG exporter on 9187 (Proposed: VMPodScrape, §8.1). The `cluster` label
+# feeds the backup-freshness rule (infrastructure/monitoring/alert-rules/backups.yaml).
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: ledgercore-db
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: ledgercore-db
+  podMetricsEndpoints:
+    - port: metrics
+      relabelConfigs:
+        - sourceLabels: [__meta_kubernetes_pod_label_cnpg_io_cluster]
+          targetLabel: cluster

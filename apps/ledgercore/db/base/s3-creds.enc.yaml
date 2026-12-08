@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: ledgercore-s3-creds
+type: Opaque
+stringData:
+    ACCESS_KEY_ID: ENC[AES256_GCM,data:Kk6OhdYEGGy+TADk9J3J5Enal5M96KbGVis0zG+Y/7TTlI2c9B09Sw==,iv:WVVhRlGwrLhqq8q5/oOjOOFB507fqbrQnkpXRy4dtdg=,tag:5mSaGOzfMv9TU6PvKEPRwg==,type:str]
+    ACCESS_SECRET_KEY: ENC[AES256_GCM,data:iXjERroT/xNifDhP1YcWUxkQlFTDhZO6xtrKXp3FoHpxEVbuF5oJyqKvAcU=,iv:UsPr8CpciowX8rGEv/wAUxC5FwwvhgbR3PtFYIE/lT8=,tag:05oTT44nrBapT3lHCX/zIQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB3aUZFY2hzdXo3eW9mcDg5
+            ZHN3d2lsSHJXY0s4dXExSmhUd0hLMmpzd1FFCm51eTZ3clVqUmRkakVWUnB4bnFq
+            b0pzOWlQTWFZSU5GUTNQdHJsdXVSM0UKLS0tIHMwNmg4YkNVeUpBdmRFY3RFakc0
+            c1BOVVhlQ0o5Y0htVTIrcXBCSExrcUUKJVnwxPA5S7FqyVVNV/JXW2SI+Bs35czU
+            1y0xNp9h6pVIePlPSrjW6ELLr8WzzOqXodEJdl45rtfI7FsKQMRD9w==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age13873ez4j4er2ueh74lrwq42pvezdfhyac60s9d6aatxsazs545wsrsgla5
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-08T15:36:20Z"
+    mac: ENC[AES256_GCM,data:Bzv/BinOS/nqOrVKVYzdyXvucBWmfmcvmWzjMk4vCdqeEz54Ka4jLxeR3AIr6JAfGl/08HI5k8BW4b1ch1GOmBPOswj03X3q3dlez0F2NrGvSm8/jGnr8UVRO9i7dB72602cZUBb0KNYdaJKLLfz3uWZCXUHRlT0rGFPyLRK1h4=,iv:h2xEXxlD/gbpyrLEt+h8X84UdUp66H4b797jOZ7llvQ=,tag:GAXaLufRpyIynUNYhLZoOw==,type:str]
+    version: 3.13.3

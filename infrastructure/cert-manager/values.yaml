@@ -1,0 +1,17 @@
+# cert-manager v1.21.3 (wave 0). CRDs installed and kept by the chart.
+crds:
+  enabled: true
+  keep: true
+resources:
+  requests: {cpu: 10m, memory: 64Mi}
+  limits: {cpu: 200m, memory: 128Mi}
+webhook:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {cpu: 100m, memory: 64Mi}
+cainjector:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {cpu: 100m, memory: 128Mi}
+prometheus:
+  enabled: true

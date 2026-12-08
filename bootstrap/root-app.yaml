@@ -1,0 +1,20 @@
+# The single root Application (App of Apps, architecture §6.1). Applied once by
+# drydock-infra/scripts/bootstrap-argocd.sh, not by ArgoCD.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ncharles11/drydock-gitops.git
+    targetRevision: main
+    path: clusters/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

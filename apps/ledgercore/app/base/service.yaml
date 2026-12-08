@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledgercore
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ledgercore
+    app.kubernetes.io/component: server
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

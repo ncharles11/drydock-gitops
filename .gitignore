@@ -1,0 +1,3 @@
+*.dec.yaml
+keys.txt
+infrastructure/monitoring/alert-rules/tests/.generated/

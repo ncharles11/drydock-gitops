@@ -1,0 +1,65 @@
+# DB flows of the §5.3 matrix (the CNPG Cluster lives in the app namespace).
+# F3: app pods -> own CNPG pods on 5432.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-app-to-db
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: ledgercore-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ledgercore
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+# F4: streaming replication between instances of the same cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-db-replication
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: ledgercore-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: ledgercore-db
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+# F5: CNPG operator -> instance manager status (8000) and 5432.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-cnpg-operator
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: ledgercore-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudnative-pg
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 5432

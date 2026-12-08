@@ -1,0 +1,29 @@
+# Architecture §11.2 values for anomacheck.
+# persistentvolumeclaims: 0 structurally enforces the local-path rule (§8.2, §11.2).
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: quota
+spec:
+  hard:
+    requests.memory: 3Gi
+    limits.memory: 3584Mi
+    requests.cpu: "1"
+    limits.cpu: "2"
+    persistentvolumeclaims: "0"
+    services.loadbalancers: "0"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        memory: 256Mi
+        cpu: 100m
+      default:
+        memory: 512Mi
+        cpu: "1"

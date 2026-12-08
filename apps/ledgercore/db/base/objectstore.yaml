@@ -1,0 +1,36 @@
+# Barman Cloud Plugin object store (§8.3): one dedicated bucket per database,
+# credentials of that bucket's own IAM user (Decision Q-10).
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: ledgercore-store
+spec:
+  retentionPolicy: "7d" # Decision Q-09
+  configuration:
+    destinationPath: s3://drydock-backup-ledgercore/
+    endpointURL: https://TODO-namespace.compat.objectstorage.TODO-region-1.oraclecloud.com # TODO
+    s3Credentials:
+      accessKeyId:
+        name: ledgercore-s3-creds
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: ledgercore-s3-creds
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip # zstd if the deployed barman-cloud supports it (Phase 2)
+    data:
+      compression: gzip
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        memory: 128Mi
+        cpu: 50m
+      limits:
+        memory: 128Mi
+        cpu: 200m
+    # R-10: enable only if OCI rejects the new AWS SDK checksums (Phase 2).
+    # env:
+    #   - name: AWS_REQUEST_CHECKSUM_CALCULATION
+    #     value: when_required
+    #   - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+    #     value: when_required

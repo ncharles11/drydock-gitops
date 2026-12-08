@@ -1,0 +1,88 @@
+# argo-cd Helm chart 10.18.2 (ArgoCD v3.6.2). Used by the bootstrap script and
+# by the self-managed `argocd` Application (wave -1). Architecture §5.5, §6.4.
+
+# Proposed (§3.4): Dex and notifications off; ApplicationSet unused.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0
+
+configs:
+  params:
+    # Polling only: no webhook, ArgoCD is not exposed (§7.2). Default 3 min.
+    server.insecure: false
+  cm:
+    timeout.reconciliation: 180s
+    # KSOPS is a Kustomize exec plugin (§6.3).
+    kustomize.buildOptions: "--enable-alpha-plugins --enable-exec"
+    # Required for sync waves between child Applications (§6.4, risk R-04):
+    # restores health assessment of argoproj.io/Application.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil then
+        if obj.status.health ~= nil then
+          hs.status = obj.status.health.status
+          if obj.status.health.message ~= nil then
+            hs.message = obj.status.health.message
+          end
+        end
+      end
+      return hs
+
+repoServer:
+  # KSOPS + SOPS age key (§5.5). The key Secret `sops-age` is created out of band.
+  env:
+    - name: XDG_CONFIG_HOME
+      value: /.config
+    - name: SOPS_AGE_KEY_FILE
+      value: /.config/sops/age/keys.txt
+  volumes:
+    - name: custom-tools
+      emptyDir: {}
+    - name: sops-age
+      secret:
+        secretName: sops-age
+  initContainers:
+    - name: install-ksops
+      image: viaductoss/ksops:v4.5.1 # TODO: pin by digest
+      command: ["/bin/sh", "-c"]
+      args:
+        - echo "Installing KSOPS..."; mv ksops /custom-tools/; mv kustomize /custom-tools/; echo "Done.";
+      volumeMounts:
+        - mountPath: /custom-tools
+          name: custom-tools
+      resources:
+        requests: {cpu: 10m, memory: 32Mi}
+        limits: {cpu: 200m, memory: 128Mi}
+  volumeMounts:
+    - mountPath: /usr/local/bin/kustomize
+      name: custom-tools
+      subPath: kustomize
+    - mountPath: /usr/local/bin/ksops
+      name: custom-tools
+      subPath: ksops
+    - mountPath: /.config/sops/age
+      name: sops-age
+  resources:
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {cpu: "1", memory: 512Mi}
+
+# Memory budget (§3.4): ArgoCD about 1.0 GB working set, 1.5 GB limit in total.
+controller:
+  resources:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {cpu: "1", memory: 640Mi}
+server:
+  service:
+    type: ClusterIP # Tailscale + port-forward only (§5.2)
+  resources:
+    requests: {cpu: 20m, memory: 96Mi}
+    limits: {cpu: 500m, memory: 192Mi}
+redis:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {cpu: 200m, memory: 128Mi}

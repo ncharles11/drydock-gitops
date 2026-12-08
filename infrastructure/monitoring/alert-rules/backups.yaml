@@ -1,0 +1,38 @@
+# Backup FRESHNESS, not failure detection (§10.2): fires when the last
+# successful backup is older than 24 h, when the metric is 0, or when the
+# series is absent (a backup that was never triggered). The expected cluster
+# list is static so a missing cluster cannot silently produce no series.
+# TODO (Phase 4): confirm the metric name. This uses the classic CNPG
+# collector metric; the Barman Cloud Plugin may expose a plugin-era equivalent.
+# The `cluster` label is added by the VMPodScrape relabeling in apps/*/db/base.
+# E2E test (Decision Q-13): lower 86400 to 300 in one commit, observe Discord,
+# restore 86400 in a second commit; reference both in the test report.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: drydock-backups
+spec:
+  groups:
+    - name: drydock-backups
+      interval: 30s
+      rules:
+        - alert: CNPGBackupStale
+          expr: |
+            (time() - max by (cluster) (cnpg_collector_last_available_backup_timestamp{cluster="ledgercore-db"}) > 86400)
+            or (max by (cluster) (cnpg_collector_last_available_backup_timestamp{cluster="ledgercore-db"}) == 0)
+            or absent(cnpg_collector_last_available_backup_timestamp{cluster="ledgercore-db"})
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No successful backup of ledgercore-db in the last 24 h"
+        - alert: CNPGBackupStale
+          expr: |
+            (time() - max by (cluster) (cnpg_collector_last_available_backup_timestamp{cluster="lookout-db"}) > 86400)
+            or (max by (cluster) (cnpg_collector_last_available_backup_timestamp{cluster="lookout-db"}) == 0)
+            or absent(cnpg_collector_last_available_backup_timestamp{cluster="lookout-db"})
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No successful backup of lookout-db in the last 24 h"

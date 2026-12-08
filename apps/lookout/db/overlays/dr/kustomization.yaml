@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# DR overlay (§9.1): recover from the current origin archive and archive to a
+# DISTINCT, manual, timestamped serverName (Decision Q-12).
+resources:
+  - ../../base
+patches:
+  - path: cluster-patch.yaml

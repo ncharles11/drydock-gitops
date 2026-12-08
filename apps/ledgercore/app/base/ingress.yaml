@@ -1,0 +1,25 @@
+# HTTPS router. The issuer annotation is set per overlay (§6.5).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ledgercore
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - ledgercore.drydock.nrcde.xyz
+      secretName: ledgercore-tls
+  rules:
+    - host: ledgercore.drydock.nrcde.xyz
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ledgercore
+                port:
+                  name: http

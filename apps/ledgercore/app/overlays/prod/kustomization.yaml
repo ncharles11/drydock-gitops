@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+# Issuer (§6.5): exactly one issuer component. For DR rehearsals swap
+# issuer-prod for issuer-staging in this list (one-line commit).
+components:
+  - ../../../../_components/issuer-prod
+# Written by CI (`kustomize edit set image`): never :latest, always a digest.
+images:
+  - name: ghcr.io/ncharles11/ledgercore
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # TODO: first CI run

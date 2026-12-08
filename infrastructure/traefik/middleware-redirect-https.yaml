@@ -1,0 +1,12 @@
+# HTTP -> HTTPS redirect (Proposed, §5.1) as a middleware referenced by app
+# Ingresses only. cert-manager's HTTP-01 solver Ingress does not reference it,
+# which gives the ACME exception without an entrypoint-wide redirect.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: kube-system
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true

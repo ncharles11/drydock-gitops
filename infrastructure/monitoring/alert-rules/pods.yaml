@@ -1,0 +1,18 @@
+# Architecture §10.2. Expressions are Proposed starting points; check metric
+# names against the deployed versions.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: drydock-pods
+spec:
+  groups:
+    - name: drydock-pods
+      interval: 30s
+      rules:
+        - alert: PodCrashLooping
+          expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[2m]) >= 1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) is crash looping"

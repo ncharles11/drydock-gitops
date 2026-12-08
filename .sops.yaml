@@ -1,0 +1,8 @@
+# SOPS rules for drydock-gitops (architecture §5.5). Only data/stringData are
+# encrypted so diffs stay reviewable. The matching private key is injected into
+# the cluster out of band as the `sops-age` Secret (scripts/bootstrap-argocd.sh).
+# TODO: replace with the public key of the gitops age key.
+creation_rules:
+  - path_regex: .*\.enc\.yaml$
+    encrypted_regex: ^(data|stringData)$
+    age: age13873ez4j4er2ueh74lrwq42pvezdfhyac60s9d6aatxsazs545wsrsgla5

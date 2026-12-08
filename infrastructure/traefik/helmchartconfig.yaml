@@ -1,0 +1,17 @@
+# Customises the k3s-bundled Traefik (architecture §5.1).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    metrics:
+      prometheus:
+        entryPoint: metrics
+    # TODO (Phase 5): validate entrypoint timeouts against Lookout's
+    # long-lived WebSocket connections and set them here, e.g.
+    # ports.websecure.transport.respondingTimeouts.readTimeout.
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      limits: {cpu: 500m, memory: 256Mi}

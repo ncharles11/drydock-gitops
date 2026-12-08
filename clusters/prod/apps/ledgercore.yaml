@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ledgercore
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ncharles11/drydock-gitops.git
+    targetRevision: main
+    path: apps/ledgercore/app/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ledgercore
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

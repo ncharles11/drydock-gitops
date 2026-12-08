@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  # victoria-metrics-k8s-stack (operator, vmsingle, vmagent, vmalert,
+  # Alertmanager, Grafana) + repo-side rules, dashboards and secrets.
+  # The VM operator and its CRDs come with this chart (§6.4: wave 0 content
+  # is installed here at wave 2; the stack is a single Helm release).
+  sources:
+    - repoURL: https://victoriametrics.github.io/helm-charts
+      chart: victoria-metrics-k8s-stack
+      targetRevision: 0.98.1
+      helm:
+        releaseName: vmks
+        valueFiles:
+          - $values/infrastructure/monitoring/values.yaml
+    - repoURL: https://github.com/ncharles11/drydock-gitops.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/ncharles11/drydock-gitops.git
+      targetRevision: main
+      path: infrastructure/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true

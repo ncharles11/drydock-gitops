@@ -1,0 +1,23 @@
+# HTTP -> HTTPS redirect on the `web` entrypoint (Proposed, §5.1). cert-manager's
+# HTTP-01 solver Ingress has a longer, more specific path and no middleware,
+# so ACME challenges are not redirected.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ledgercore-http-redirect
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: ledgercore.drydock.nrcde.xyz
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ledgercore
+                port:
+                  name: http

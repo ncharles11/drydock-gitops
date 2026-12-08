@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Baseline for every app namespace (spec §5.1, architecture §5.3):
+# default-deny ingress, then the allow rules F1, F2 and F6. Egress is not
+# restricted (Proposed). DB flows F3-F5 live in apps/<app>/db/base.
+resources:
+  - default-deny-ingress.yaml
+  - allow-from-traefik.yaml
+  - allow-acme-solver.yaml
+  - allow-monitoring-scrape.yaml

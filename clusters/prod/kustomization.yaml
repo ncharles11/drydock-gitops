@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Child Applications of the root app; waves are on each Application (§6.4).
+resources:
+  # wave -1
+  - infrastructure/argocd.yaml
+  - infrastructure/namespaces.yaml
+  # wave 0
+  - infrastructure/cert-manager.yaml
+  - infrastructure/cloudnative-pg.yaml
+  # wave 1
+  - infrastructure/cluster-issuers.yaml
+  - infrastructure/barman-cloud-plugin.yaml
+  # wave 2
+  - infrastructure/traefik-config.yaml
+  - infrastructure/monitoring.yaml
+  - infrastructure/logging.yaml
+  # wave 3
+  - apps/ledgercore-db.yaml
+  - apps/lookout-db.yaml
+  # wave 4
+  - apps/ledgercore.yaml
+  - apps/lookout.yaml
+  - apps/anomacheck.yaml

@@ -1,0 +1,4 @@
+# Overrides layered on bootstrap/argocd-values.yaml when ArgoCD manages itself
+# (wave -1). Keep the bootstrap values as the single source; add only
+# self-management specifics here.
+{}

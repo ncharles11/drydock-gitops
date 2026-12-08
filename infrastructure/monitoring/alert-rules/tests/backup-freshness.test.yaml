@@ -1,0 +1,77 @@
+# vmalert-tool unit test for CNPGBackupStale (Decision Q-13, AC-6 part b).
+# The rule file is extracted from the VMRule (`.spec`) by CI into .generated/:
+#   yq '.spec' ../backups.yaml > .generated/backups.rules.yaml
+#   vmalert-tool unittest --files=backup-freshness.test.yaml
+rule_files:
+  - .generated/backups.rules.yaml
+evaluation_interval: 1m
+
+# vmalert-tool starts input series at 2000-01-01T00:00:00Z (Unix 946684800),
+# so backup timestamps are absolute: "946684800+600x200" tracks time()
+# (fresh), "946684800x200" stays at the start time (stale after 24 h).
+
+tests:
+  # 1. LedgerCore's last backup is more than 24 h old; Lookout is fresh.
+  - interval: 10m
+    input_series:
+      - series: 'cnpg_collector_last_available_backup_timestamp{cluster="ledgercore-db"}'
+        values: "946684800x200"
+      - series: 'cnpg_collector_last_available_backup_timestamp{cluster="lookout-db"}'
+        values: "946684800+600x200"
+    alert_rule_test:
+      - eval_time: 26h
+        groupname: drydock-backups
+        alertname: CNPGBackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              cluster: ledgercore-db
+            exp_annotations:
+              summary: "No successful backup of ledgercore-db in the last 24 h"
+
+  # 2. Lookout's series is absent (backup never triggered); LedgerCore is fresh.
+  - interval: 10m
+    input_series:
+      - series: 'cnpg_collector_last_available_backup_timestamp{cluster="ledgercore-db"}'
+        values: "946684800+600x200"
+    alert_rule_test:
+      - eval_time: 2h
+        groupname: drydock-backups
+        alertname: CNPGBackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              cluster: lookout-db
+            exp_annotations:
+              summary: "No successful backup of lookout-db in the last 24 h"
+
+  # 3. LedgerCore reports 0 (no backup recorded yet); Lookout is fresh.
+  - interval: 10m
+    input_series:
+      - series: 'cnpg_collector_last_available_backup_timestamp{cluster="ledgercore-db"}'
+        values: "0x200"
+      - series: 'cnpg_collector_last_available_backup_timestamp{cluster="lookout-db"}'
+        values: "946684800+600x200"
+    alert_rule_test:
+      - eval_time: 1h
+        groupname: drydock-backups
+        alertname: CNPGBackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              cluster: ledgercore-db
+            exp_annotations:
+              summary: "No successful backup of ledgercore-db in the last 24 h"
+
+  # 4. Fresh backups on both clusters: no alert.
+  - interval: 10m
+    input_series:
+      - series: 'cnpg_collector_last_available_backup_timestamp{cluster="ledgercore-db"}'
+        values: "946684800+600x200"
+      - series: 'cnpg_collector_last_available_backup_timestamp{cluster="lookout-db"}'
+        values: "946684800+600x200"
+    alert_rule_test:
+      - eval_time: 26h
+        groupname: drydock-backups
+        alertname: CNPGBackupStale
+        exp_alerts: []

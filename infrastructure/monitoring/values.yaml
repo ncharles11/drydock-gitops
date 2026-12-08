@@ -1,0 +1,79 @@
+# victoria-metrics-k8s-stack 0.98.1 (VictoriaMetrics v1.156.0). Architecture §10.1.
+# k3s runs controller-manager/scheduler/etcd inside the k3s binary: those
+# default scrape jobs are disabled.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+vmsingle:
+  enabled: true
+  spec:
+    retentionPeriod: 15d
+    # Ephemeral telemetry on non-replicated local-path is explicitly allowed (Decision Q-08).
+    storage:
+      storageClassName: local-path
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: 10Gi
+    resources:
+      requests: {cpu: 50m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 512Mi}
+
+vmagent:
+  spec:
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      limits: {cpu: 500m, memory: 256Mi}
+
+vmalert:
+  spec:
+    evaluationInterval: 30s   # alert latency budget < 5 min (§10.2)
+    resources:
+      requests: {cpu: 20m, memory: 64Mi}
+      limits: {cpu: 200m, memory: 128Mi}
+
+alertmanager:
+  spec:
+    # Mounted at /etc/vm/secrets/discord-webhook/ (SOPS-encrypted in Git).
+    secrets:
+      - discord-webhook
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {cpu: 100m, memory: 64Mi}
+  config:
+    route:
+      receiver: discord
+      group_by: [alertname, namespace, cluster]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+    receivers:
+      - name: discord
+        discord_configs:
+          # TODO (Phase 4): confirm the deployed Alertmanager supports
+          # webhook_url_file for Discord; otherwise move the whole config to
+          # spec.configSecret (SOPS-encrypted).
+          - webhook_url_file: /etc/vm/secrets/discord-webhook/url
+            send_resolved: true
+
+grafana:
+  enabled: true
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  service:
+    type: ClusterIP   # Tailscale + port-forward only (§5.2)
+  resources:
+    requests: {cpu: 20m, memory: 128Mi}
+    limits: {cpu: 300m, memory: 256Mi}
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: monitoring
