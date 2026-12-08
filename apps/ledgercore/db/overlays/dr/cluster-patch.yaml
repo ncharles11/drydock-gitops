@@ -18,10 +18,10 @@ spec:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: ledgercore-store
-          serverName: ledgercore-db # TODO: current origin archive
+          serverName: ledgercore-db # current origin archive
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: ledgercore-store
-        serverName: ledgercore-db-dr-YYYYMMDDtHHMM # TODO: set the timestamp before syncing
+        serverName: ledgercore-db-dr-20261208t1631 # new archive, never reused

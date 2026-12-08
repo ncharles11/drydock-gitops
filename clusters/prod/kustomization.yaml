@@ -17,7 +17,7 @@ resources:
   # infrastructure/monitoring.yaml  # enabled in Phase 4
   # infrastructure/logging.yaml  # enabled in Phase 4
   # wave 3
-  # apps/ledgercore-db.yaml  # DR drill 2026-12-08: removed to simulate the loss, restored from overlays/dr
+  - apps/ledgercore-db.yaml
   # apps/lookout-db.yaml  # enabled in Phase 5: TimescaleDB image from the Phase 2 PoC
   # wave 4
   # apps/ledgercore.yaml  # enabled in Phase 3: needs the first CI image
