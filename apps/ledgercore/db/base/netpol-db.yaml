@@ -19,7 +19,9 @@ spec:
         - protocol: TCP
           port: 5432
 ---
-# F4: streaming replication between instances of the same cluster.
+# F4: streaming replication between instances of the same cluster, plus the
+# instance manager port 8000: the liveness isolation check of each instance
+# calls its peers' /failsafe endpoint (refused without it, found 2026-12-08).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -38,6 +40,8 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+        - protocol: TCP
+          port: 8000
 ---
 # F5: CNPG operator -> instance manager status (8000) and 5432.
 apiVersion: networking.k8s.io/v1
