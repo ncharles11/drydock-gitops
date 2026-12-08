@@ -30,7 +30,7 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: ledgercore-store
-        serverName: ledgercore-db
+        serverName: ledgercore-db-dr-20261208t1631 # origin since the DR drill of 2026-12-08
   # request == limit for databases (§11.1).
   resources:
     requests:

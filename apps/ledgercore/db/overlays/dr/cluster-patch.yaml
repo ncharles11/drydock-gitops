@@ -12,16 +12,21 @@ spec:
     initdb: null # removed: replaced by recovery
     recovery:
       source: origin
+      # Without these, CNPG defaults to app/app: it creates an empty "app"
+      # database and points the ledgercore-db-app Secret at it (DR drill
+      # 2026-12-08), so the application would see an empty database.
+      database: ledgercore
+      owner: ledgercore
   externalClusters:
     - name: origin
       plugin:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: ledgercore-store
-          serverName: ledgercore-db # current origin archive
+          serverName: ledgercore-db-dr-20261208t1631 # TODO: current origin archive
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: ledgercore-store
-        serverName: ledgercore-db-dr-20261208t1631 # new archive, never reused
+        serverName: ledgercore-db-dr-YYYYMMDDtHHMM # TODO: set the timestamp before syncing

@@ -12,6 +12,10 @@ spec:
     initdb: null # removed: replaced by recovery
     recovery:
       source: origin
+      # Same owner/database as initdb, otherwise CNPG defaults to app/app
+      # (found in the LedgerCore DR drill of 2026-12-08).
+      database: lookout
+      owner: lookout
   externalClusters:
     - name: origin
       plugin:
