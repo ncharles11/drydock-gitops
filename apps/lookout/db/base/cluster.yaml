@@ -10,6 +10,14 @@ spec:
   primaryUpdateStrategy: unsupervised
   # Failover budget < 30 s includes detection (Decision Q-04, R-16).
   failoverDelay: 0
+  # A crashed primary cannot release its lease: the replica waits for it to
+  # expire. Defaults (15/10/2 s) gave a 30.9 s failover in the 2026-12-08
+  # drill. Trade-off: the primary stops if the API server (single master) is
+  # unreachable for more than renewDeadlineSeconds.
+  primaryLease:
+    leaseDurationSeconds: 10
+    renewDeadlineSeconds: 7
+    retryPeriodSeconds: 1
   storage:
     storageClass: local-path # allowed: replicated at DB level (§8.2)
     size: 10Gi
