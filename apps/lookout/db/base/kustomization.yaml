@@ -6,6 +6,6 @@ resources:
   - objectstore.yaml
   - scheduledbackup.yaml
   - netpol-db.yaml
-  - podscrape.yaml
+  # - podscrape.yaml  # VMPodScrape CRD arrives with monitoring (Phase 4)
 generators:
   - secret-generator.yaml

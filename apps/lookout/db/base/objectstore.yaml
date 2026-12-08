@@ -8,7 +8,7 @@ spec:
   retentionPolicy: "7d" # Decision Q-09
   configuration:
     destinationPath: s3://drydock-backup-lookout/
-    endpointURL: https://TODO-namespace.compat.objectstorage.TODO-region-1.oraclecloud.com # TODO
+    endpointURL: https://axwzjhqmkq3a.compat.objectstorage.eu-marseille-1.oraclecloud.com
     s3Credentials:
       accessKeyId:
         name: lookout-s3-creds
