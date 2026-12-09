@@ -1,16 +1,18 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../../base
+- ../../base
 # Issuer (§6.5): exactly one issuer component. For DR rehearsals swap
 # issuer-prod for issuer-staging in this list (one-line commit).
 components:
-  - ../../../../_components/issuer-prod
+- ../../../../_components/issuer-prod
 # Written by the lookout CI (`kustomize edit set image`, both images in one
 # commit): never :latest, always a digest. The placeholders are replaced by
 # the first CI run, before the Application is enabled.
 images:
-  - name: ghcr.io/ncharles11/lookout-backend
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
-  - name: ghcr.io/ncharles11/lookout-frontend
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+- digest: sha256:1d247c0f38462ba2ae376d1df4d341e39f4eadddd322f9ab9abf9b5021ed748a
+  name: ghcr.io/ncharles11/lookout-backend
+  newName: ghcr.io/ncharles11/lookout-backend
+- digest: sha256:bd95d426e92ba73cfb8fba572abea2a6f6068f46fa1efddc5099f1e20c42f0ac
+  name: ghcr.io/ncharles11/lookout-frontend
+  newName: ghcr.io/ncharles11/lookout-frontend
