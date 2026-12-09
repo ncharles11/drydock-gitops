@@ -67,3 +67,29 @@ spec:
           port: 8000
         - protocol: TCP
           port: 5432
+---
+# F7 for the database pods: vmagent -> CNPG exporter (9187). Kept with the DB
+# so the backup-freshness metric is scraped even when the app Application is
+# absent (first deploy of lookout-db, DR restore before the app). Found
+# 2026-12-09: lookout-db alone was isolated by the policies above (up=0).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-monitoring-scrape-db
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: lookout-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vmagent
+      ports:
+        - protocol: TCP
+          port: 9187
