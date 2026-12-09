@@ -14,9 +14,25 @@
 #   blocked  kube-system, not traefik   -> ledgercore:80
 #   blocked  monitoring, not vmagent    -> ledgercore-db pod :9187
 #
+# Lookout (Phase 5), ingress:
+#   allowed  traefik (kube-system)      -> lookout-backend:80, lookout-frontend:80 /healthz
+#   allowed  vmagent (monitoring)       -> lookout-db pod :9187
+#   blocked  default namespace          -> lookout-backend:80, lookout-db-rw:5432
+#   blocked  lookout, no app label      -> lookout-db-rw:5432
+# Lookout egress (SSRF defence in depth). The probes carry the app name label
+# but component=probe, so the Services never route real traffic to them:
+#   allowed  backend label  -> lookout-db-rw:5432, public Internet (1.1.1.1:443)
+#   blocked  backend label  -> OCI metadata 169.254.169.254:80, Kubernetes API,
+#                              ledgercore-db-rw:5432
+#   blocked  frontend label -> 1.1.1.1:443, lookout-db pod :5432 (no egress at all;
+#                              IPs, since DNS is blocked too)
+#
 # Allowed checks retry for up to ALLOW_WAIT seconds: on k3s, a new pod can take
 # about 2 min to be added to the NetworkPolicy allow sets (observed in Phase 3).
-# Blocked checks are tried once with a short timeout (a lag can only block).
+# Blocked INGRESS checks are tried once with a short timeout (a lag can only
+# block). Blocked EGRESS checks retry until refused: the egress rules of a new
+# pod are not programmed yet in its first seconds, so a lag can only OPEN; a
+# real leak stays open and fails after ALLOW_WAIT.
 #
 # Usage: KUBECONFIG=... tests/netpol.sh   (creates pods named ac1-*, deleted on exit)
 set -uo pipefail
@@ -28,6 +44,9 @@ SVC=svc.cluster.local
 APP="ledgercore.ledgercore.${SVC}"
 DB="ledgercore-db-rw.ledgercore.${SVC}"
 REDIS="ledgercore-redis.ledgercore.${SVC}"
+LK_BACKEND="lookout-backend.lookout.${SVC}"
+LK_FRONTEND="lookout-frontend.lookout.${SVC}"
+LK_DB="lookout-db-rw.lookout.${SVC}"
 
 fail=0
 pass=0
@@ -74,6 +93,15 @@ expect_closed() { # <ns> <pod> <host> <port> <description>
   else echo "ok    blocked: $5"; pass=$((pass+1)); fi
 }
 
+expect_closed_eventually() { # <ns> <pod> <host> <port> <description> (egress)
+  local deadline=$((SECONDS + ALLOW_WAIT))
+  while tcp "$1" "$2" "$3" "$4"; do
+    if (( SECONDS >= deadline )); then echo "FAIL  forbidden flow open: $5"; fail=$((fail+1)); return; fi
+    sleep 5
+  done
+  echo "ok    blocked: $5"; pass=$((pass+1))
+}
+
 expect_http200() { # <ns> <pod> <url> <description>
   local deadline=$((SECONDS + ALLOW_WAIT)) code
   while :; do
@@ -87,6 +115,10 @@ expect_http200() { # <ns> <pod> <url> <description>
 DB_POD_IP=$(kubectl -n ledgercore get pod -l cnpg.io/cluster=ledgercore-db,cnpg.io/instanceRole=primary \
   -o jsonpath='{.items[0].status.podIP}')
 [[ -n "$DB_POD_IP" ]] || { echo "FAIL: ledgercore-db primary not found"; exit 1; }
+LK_DB_POD_IP=$(kubectl -n lookout get pod -l cnpg.io/cluster=lookout-db,cnpg.io/instanceRole=primary \
+  -o jsonpath='{.items[0].status.podIP}')
+[[ -n "$LK_DB_POD_IP" ]] || { echo "FAIL: lookout-db primary not found"; exit 1; }
+K8S_API=$(kubectl -n default get svc kubernetes -o jsonpath='{.spec.clusterIP}')
 
 echo "Starting probe pods..."
 probe kube-system ac1-traefik     "app.kubernetes.io/name=traefik"
@@ -97,6 +129,8 @@ probe monitoring  ac1-vmagent     "app.kubernetes.io/name=vmagent"
 probe monitoring  ac1-monitoring  ""
 probe default     ac1-default     ""
 probe lookout     ac1-lookout     ""
+probe lookout     ac1-lk-backend  "app.kubernetes.io/name=lookout,app.kubernetes.io/component=probe"
+probe lookout     ac1-lk-frontend "app.kubernetes.io/name=lookout-frontend,app.kubernetes.io/component=probe"
 for p in "${created[@]}"; do
   kubectl -n "${p%%/*}" wait --for=condition=Ready "pod/${p##*/}" --timeout=120s >/dev/null \
     || { echo "FAIL: probe $p not Ready"; fail=$((fail+1)); }
@@ -118,6 +152,23 @@ expect_closed ledgercore  ac1-nolabel    "$DB"         5432 "ledgercore pod with
 expect_closed ledgercore  ac1-nolabel    "$REDIS"      6379 "ledgercore pod without app label -> ledgercore-redis:6379"
 expect_closed kube-system ac1-kubesys    "$APP"        80   "kube-system pod not labelled traefik -> ledgercore:80"
 expect_closed monitoring  ac1-monitoring "$DB_POD_IP"  9187 "monitoring pod not labelled vmagent -> ledgercore-db :9187"
+
+echo "Lookout, allowed flows"
+expect_http200 kube-system ac1-traefik    "http://${LK_BACKEND}/healthz"  "traefik -> lookout-backend:80"
+expect_http200 kube-system ac1-traefik    "http://${LK_FRONTEND}/healthz" "traefik -> lookout-frontend:80"
+expect_open    monitoring  ac1-vmagent    "$LK_DB_POD_IP" 9187 "vmagent -> lookout-db metrics :9187"
+expect_open    lookout     ac1-lk-backend "$LK_DB"        5432 "lookout backend -> lookout-db-rw:5432"
+expect_open    lookout     ac1-lk-backend 1.1.1.1         443  "lookout backend -> public Internet 1.1.1.1:443"
+
+echo "Lookout, blocked flows"
+expect_closed  default     ac1-default    "$LK_BACKEND"   80   "default namespace -> lookout-backend:80"
+expect_closed  default     ac1-default    "$LK_DB"        5432 "default namespace -> lookout-db-rw:5432"
+expect_closed  lookout     ac1-lookout    "$LK_DB"        5432 "lookout pod without app label -> lookout-db-rw:5432"
+expect_closed_eventually lookout ac1-lk-backend 169.254.169.254 80  "lookout backend -> OCI metadata 169.254.169.254:80 (SSRF)"
+expect_closed_eventually lookout ac1-lk-backend "$K8S_API"      443 "lookout backend -> Kubernetes API ${K8S_API}:443 (SSRF)"
+expect_closed_eventually lookout ac1-lk-backend "$DB"           5432 "lookout backend -> ledgercore-db-rw:5432"
+expect_closed_eventually lookout ac1-lk-frontend 1.1.1.1        443  "lookout frontend -> 1.1.1.1:443 (no egress)"
+expect_closed_eventually lookout ac1-lk-frontend "$LK_DB_POD_IP" 5432 "lookout frontend -> lookout-db pod :5432 (no egress)"
 
 echo "AC-1: ${pass} passed, ${fail} failed"
 exit "$fail"

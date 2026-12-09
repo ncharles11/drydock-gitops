@@ -322,7 +322,7 @@ For the full runbook, see the architecture document.
 | TimescaleDB image on ARM64 | Proof of concept | Passed (Plan A), `ghcr.io/ncharles11/cnpg-timescaledb:18.7-ts2.32.2` | Passed |
 | Push to production (AC-3) | n/a | About 9.5 min | Measured |
 | R-10, Barman Cloud against OCI S3 | Compatibility | Closed | Closed |
-| Network isolation (AC-1, `tests/netpol.sh`) | Allowed and blocked flows as designed | 13 passed, 0 failed, 17 s (4 allowed, 9 blocked) | Passed, 2026-12-09 |
+| Network isolation (AC-1, `tests/netpol.sh`) | Allowed and blocked flows as designed | 26 passed, 0 failed, 29 s (9 allowed, 17 blocked, including Lookout egress) | Passed, 2026-12-09 |
 | Crash-loop alert to Discord (AC-6a) | < 5 min | About 4 min 24 s from pod creation to the Discord message | Passed, 2026-12-09 |
 | Alert rule unit tests (AC-6b) | Pass in CI | Backup freshness and `NodeIdleReclamationRisk` tests green (`vmalert-tool` v1.156.0) | Passed |
 | Zero-downtime rolling update | No errors under load | 400/400 HTTP 200 during a 44 s rolling restart under a ~5 req/s probe (before the fix: 3 × 502 and 1 timeout) | Measured, 2026-12-09 |
@@ -358,7 +358,7 @@ For the full runbook, see the architecture document.
 
 - **CI (`.github/workflows/validate.yml`)**: runs on every pull request and on push to `main`. It renders every Kustomize build and unit-tests two alert rules with `vmalert-tool`: the backup-freshness rule and the `NodeIdleReclamationRisk` rule.
 - **Cluster checks (`tests/`)**: run against a live cluster with `kubectl` access. See [`tests/README.md`](tests/README.md) for how to run each one.
-  - `tests/netpol.sh`: AC-1, network isolation (13 checks, passed 2026-12-09)
+  - `tests/netpol.sh`: AC-1, network isolation (26 checks including Lookout egress, passed 2026-12-09)
   - `tests/worker-loss.sh`: AC-4, worker resilience (skeleton)
   - `tests/crashloop-pod.yaml`: AC-6(a), crash-loop alert (passed 2026-12-09)
 - AC-2 (external scan) and AC-5 (DR drill) are in `drydock-infra`.

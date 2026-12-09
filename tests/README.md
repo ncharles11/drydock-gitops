@@ -2,7 +2,7 @@
 
 | File | Criterion | Status |
 | :-- | :-- | :-- |
-| `netpol.sh` | AC-1 network isolation | Passed 2026-12-09 (13 passed, 0 failed) |
+| `netpol.sh` | AC-1 network isolation, including Lookout egress (SSRF) | Passed 2026-12-09 (26 passed, 0 failed) |
 | `worker-loss.sh` | AC-4 worker resilience (skeleton) | Not run. Phase 6 |
 | `crashloop-pod.yaml` | AC-6 (a) crash-loop alert to Discord | Passed 2026-12-09 (about 4 min 24 s) |
 | `../infrastructure/monitoring/alert-rules/tests/` | AC-6 (b) rule unit tests, run in CI | Green in CI |
@@ -19,12 +19,12 @@ Run it from the root of this repository:
 KUBECONFIG=<path-to-kubeconfig> tests/netpol.sh
 ```
 
-- **What it does:** it creates throwaway probe pods named `ac1-*` in the test namespaces, runs TCP checks with `nc -z`, and deletes the pods on exit. The probe image is `curlimages/curl`, pinned by digest, and the pods satisfy the restricted Pod Security profile. The probes carry the labels of the real clients (Traefik, the LedgerCore app, vmagent), or no labels at all.
-- **Retries:** allowed flows retry for up to `ALLOW_WAIT` seconds (default 180). On k3s, a new pod can take about 2 minutes to join the NetworkPolicy allow sets. Blocked flows are tried once with a 3-second timeout, because a lag can only block a flow, never open it. Override the wait with `ALLOW_WAIT=<seconds>`.
+- **What it does:** it creates throwaway probe pods named `ac1-*` in the test namespaces, runs TCP checks with `nc -z`, and deletes the pods on exit. The probe image is `curlimages/curl`, pinned by digest, and the pods satisfy the restricted Pod Security profile. The probes carry the labels of the real clients (Traefik, the LedgerCore app, vmagent, the Lookout backend and frontend), or no labels at all. The Lookout probes use `app.kubernetes.io/component=probe`, so the Lookout Services never send real traffic to them.
+- **Retries:** allowed flows retry for up to `ALLOW_WAIT` seconds (default 180). On k3s, a new pod can take about 2 minutes to join the NetworkPolicy allow sets. Blocked ingress flows are tried once with a 3-second timeout, because a lag can only block them. Blocked egress flows (Lookout) retry until refused: the egress rules of a new pod are not programmed in its first seconds, so a lag can only open them; a real leak stays open and fails after `ALLOW_WAIT`. Override the wait with `ALLOW_WAIT=<seconds>`.
 - **Exit code:** the number of failed checks. `0` means every check passed.
 - **Output:** one `ok` line per check, then a summary line `AC-1: <passed> passed, <failed> failed`.
 
-### The 13 checks
+### The 26 checks
 
 Allowed (4):
 
@@ -49,7 +49,30 @@ Blocked (9):
 | 12 | `kube-system` pod not labelled Traefik | `ledgercore` service on 80 |
 | 13 | `monitoring` pod not labelled vmagent | LedgerCore database pod, metrics port 9187 |
 
-**Result of 2026-12-09:** 13 passed, 0 failed, 17 s.
+Lookout, allowed (5):
+
+| # | Source | Destination | Expected |
+| :-- | :-- | :-- | :-- |
+| 14 | Traefik probe | `lookout-backend` service, `/healthz` on port 80 | HTTP 200 |
+| 15 | Traefik probe | `lookout-frontend` service, `/healthz` on port 80 | HTTP 200 |
+| 16 | vmagent | Lookout database pod, metrics port 9187 | Open |
+| 17 | Lookout backend label | `lookout-db-rw` on 5432 | Open |
+| 18 | Lookout backend label | Public Internet, `1.1.1.1` on 443 (the prober's job) | Open |
+
+Lookout, blocked (8):
+
+| # | Source | Destination |
+| :-- | :-- | :-- |
+| 19 | `default` namespace | `lookout-backend` service on 80 |
+| 20 | `default` namespace | `lookout-db-rw` on 5432 |
+| 21 | `lookout` pod without the app label | `lookout-db-rw` on 5432 |
+| 22 | Lookout backend label | OCI instance metadata `169.254.169.254` on 80 (SSRF) |
+| 23 | Lookout backend label | Kubernetes API service IP on 443 (SSRF) |
+| 24 | Lookout backend label | `ledgercore-db-rw` on 5432 |
+| 25 | Lookout frontend label | `1.1.1.1` on 443 (no egress at all) |
+| 26 | Lookout frontend label | Lookout database pod IP on 5432 (no egress at all) |
+
+**Result of 2026-12-09:** 13 passed, 0 failed, 17 s (LedgerCore only). After the Lookout deployment: 26 passed, 0 failed, 29 s.
 
 Before this rewrite, the script was broken: the app image has no `curl` or `pg_isready`, the `lookout` service did not exist, and `/` returns 404.
 
