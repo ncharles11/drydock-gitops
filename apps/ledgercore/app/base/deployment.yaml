@@ -51,6 +51,15 @@ spec:
                 secretKeyRef:
                   name: ledgercore-app-secrets
                   key: SECRET_KEY
+          # Keep serving for 10 s after the pod is marked for deletion, while
+          # Traefik and kube-proxy drop it from their endpoints; without this a
+          # rolling update returned HTTP 502 (Redis drill, 2026-12-09). Native
+          # sleep action: the image needs no shell. 10 s + uvicorn shutdown fit
+          # in the default 30 s grace period.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
           readinessProbe:
             httpGet:
               path: /readyz # checks the database
