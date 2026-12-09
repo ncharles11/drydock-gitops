@@ -1,0 +1,37 @@
+# Risk R-18: Oracle reclaims an Always Free instance it deems idle. Oracle's
+# rule (Always Free docs, checked 2026-12-09): over 7 days, ALL of
+#   - CPU utilization, 95th percentile < 20 %
+#   - network utilization < 20 %
+#   - memory utilization < 20 % (A1 shapes only)
+# Network is far below 20 % on every node (< 1 % measured), so in practice a
+# node is safe only if its memory OR its CPU p95 stays at or above 20 %.
+#
+# This rule warns on 24 h of data (6 days before Oracle's 7-day window closes)
+# with a 5-point margin (25 %), because Oracle measures with its own agent.
+# Memory used = 1 - MemAvailable / MemTotal (page cache counts as free: the
+# conservative reading). Values on 2026-12-09 (16 h of history): worker-1
+# memory 17.6 % / CPU p95 20.1 %, worker-2 21.1 % / 21.4 %, master 37.1 % / 14.0 %.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: drydock-reclamation
+spec:
+  groups:
+    - name: drydock-reclamation
+      interval: 5m
+      rules:
+        - alert: NodeIdleReclamationRisk
+          expr: |
+            (
+              avg_over_time((1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)[24h:5m]) < 0.25
+            )
+            * on (instance) group_left (nodename) node_uname_info
+            and on (instance)
+            (
+              quantile_over_time(0.95, (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))[24h:5m]) < 0.25
+            )
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.nodename }} looks idle to Oracle (24 h memory {{ $value | humanizePercentage }}, CPU p95 < 25 %): Always Free reclamation risk (R-18)"

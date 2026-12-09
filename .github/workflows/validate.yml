@@ -25,10 +25,13 @@ jobs:
             [ -f "$d/kustomization.yaml" ] || continue
             echo "::group::$d"; kustomize build "$d" > /dev/null; echo "::endgroup::"
           done
-      - name: Unit-test the backup freshness rule
+      - name: Unit-test the alert rules (backup freshness, R-18 reclamation)
         working-directory: infrastructure/monitoring/alert-rules/tests
         run: |
           mkdir -p .generated
           yq '.spec' ../backups.yaml > .generated/backups.rules.yaml
-          docker run --rm -v "$PWD:/t" -w /t --entrypoint /vmalert-tool-prod \
-            victoriametrics/vmalert-tool:v1.156.0 unittest --files=backup-freshness.test.yaml
+          yq '.spec' ../reclamation.yaml > .generated/reclamation.rules.yaml
+          for t in backup-freshness.test.yaml reclamation.test.yaml; do
+            docker run --rm -v "$PWD:/t" -w /t --entrypoint /vmalert-tool-prod \
+              victoriametrics/vmalert-tool:v1.156.0 unittest --files="$t"
+          done

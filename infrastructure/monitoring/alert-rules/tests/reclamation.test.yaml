@@ -1,0 +1,63 @@
+# vmalert-tool unit test for NodeIdleReclamationRisk (risk R-18).
+# CI extracts the rule file from the VMRule (`.spec`) into .generated/.
+rule_files:
+  - .generated/reclamation.rules.yaml
+evaluation_interval: 5m
+
+tests:
+  # 1. Idle node: 15 % memory used, 5 % CPU busy -> alert.
+  - interval: 1m
+    input_series:
+      - series: 'node_memory_MemTotal_bytes{instance="n1:9100"}'
+        values: "8000000000x300"
+      - series: 'node_memory_MemAvailable_bytes{instance="n1:9100"}'
+        values: "6800000000x300"
+      - series: 'node_cpu_seconds_total{instance="n1:9100",cpu="0",mode="idle"}'
+        values: "0+57x300"
+      - series: 'node_uname_info{instance="n1:9100",nodename="k3s-worker-1"}'
+        values: "1x300"
+    alert_rule_test:
+      - eval_time: 3h
+        groupname: drydock-reclamation
+        alertname: NodeIdleReclamationRisk
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: "n1:9100"
+              nodename: k3s-worker-1
+            exp_annotations:
+              summary: "k3s-worker-1 looks idle to Oracle (24 h memory 15%, CPU p95 < 25 %): Always Free reclamation risk (R-18)"
+
+  # 2. Memory used 30 % (CPU idle): safe, no alert.
+  - interval: 1m
+    input_series:
+      - series: 'node_memory_MemTotal_bytes{instance="n1:9100"}'
+        values: "8000000000x300"
+      - series: 'node_memory_MemAvailable_bytes{instance="n1:9100"}'
+        values: "5600000000x300"
+      - series: 'node_cpu_seconds_total{instance="n1:9100",cpu="0",mode="idle"}'
+        values: "0+57x300"
+      - series: 'node_uname_info{instance="n1:9100",nodename="k3s-worker-1"}'
+        values: "1x300"
+    alert_rule_test:
+      - eval_time: 3h
+        groupname: drydock-reclamation
+        alertname: NodeIdleReclamationRisk
+        exp_alerts: []
+
+  # 3. Memory 15 % but CPU 50 % busy: safe, no alert.
+  - interval: 1m
+    input_series:
+      - series: 'node_memory_MemTotal_bytes{instance="n1:9100"}'
+        values: "8000000000x300"
+      - series: 'node_memory_MemAvailable_bytes{instance="n1:9100"}'
+        values: "6800000000x300"
+      - series: 'node_cpu_seconds_total{instance="n1:9100",cpu="0",mode="idle"}'
+        values: "0+30x300"
+      - series: 'node_uname_info{instance="n1:9100",nodename="k3s-worker-1"}'
+        values: "1x300"
+    alert_rule_test:
+      - eval_time: 3h
+        groupname: drydock-reclamation
+        alertname: NodeIdleReclamationRisk
+        exp_alerts: []
