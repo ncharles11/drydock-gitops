@@ -22,5 +22,5 @@ resources:
   - apps/lookout-db.yaml  # Phase 5 (TimescaleDB image validated by the Phase 2 PoC)
   # wave 4
   - apps/ledgercore.yaml
-  # apps/lookout.yaml  # enabled in Phase 5
+  - apps/lookout.yaml  # Phase 5
   # apps/anomacheck.yaml  # enabled in Phase 5
