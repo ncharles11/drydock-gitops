@@ -1,5 +1,8 @@
 # Architecture §11.2 values for lookout.
 # Quota includes the CNPG pods and Barman Cloud Plugin sidecars (§11.2).
+# Requests: DB 2 x (768 + 256 sidecar) = 2048Mi, backend 2 x 128, frontend
+# 2 x 32, migrate Job 64 -> 2432Mi. Limits: 2 x (768 + 512) + 2 x 256 +
+# 2 x 64 + 128 -> 3328Mi. Headroom for one surge pod during a rollout.
 
 apiVersion: v1
 kind: ResourceQuota
@@ -7,9 +10,9 @@ metadata:
   name: quota
 spec:
   hard:
-    requests.memory: 2Gi
-    limits.memory: 3Gi
+    requests.memory: 2688Mi
+    limits.memory: 3840Mi
     requests.cpu: "1"
-    limits.cpu: "2"
+    limits.cpu: "3" # DB 2 x (500m + 200m sidecar) + backend 2 x 500m + frontend + Job
     persistentvolumeclaims: "2"
     services.loadbalancers: "0"

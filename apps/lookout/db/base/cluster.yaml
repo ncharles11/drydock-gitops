@@ -38,6 +38,11 @@ spec:
     initdb:
       database: lookout
       owner: lookout
+      # Run as the superuser in the `lookout` database, once, at bootstrap.
+      # The schema itself is applied by the app's PreSync migrate Job as the
+      # `lookout` owner (apps/lookout/app/base/migrate-job.yaml).
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS timescaledb
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true

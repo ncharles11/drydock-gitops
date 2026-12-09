@@ -4,14 +4,17 @@ namespace: lookout
 # The Namespace itself (PSA restricted) is created at wave -1 by
 # infrastructure/namespaces, so the -db Application (wave 3) can use it.
 resources:
-  - deployment.yaml
-  - service.yaml
+  - backend.yaml
+  - frontend.yaml
+  - migrate-job.yaml
+  - netpol-egress.yaml
   - ingress.yaml
   - ingress-http-redirect.yaml
-  - pdb.yaml
 components:
   - ../../../_components/netpol-baseline
   - ../../../_components/governance
+generators:
+  - secret-generator.yaml
 patches:
   - path: governance-patch.yaml
 labels:

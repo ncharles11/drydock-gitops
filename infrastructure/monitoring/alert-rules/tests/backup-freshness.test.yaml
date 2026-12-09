@@ -16,6 +16,8 @@ tests:
     input_series:
       - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="ledgercore-db"}'
         values: "946684800x200"
+      - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="lookout-db"}'
+        values: "946684800+600x200"
     alert_rule_test:
       - eval_time: 26h
         groupname: drydock-backups
@@ -27,7 +29,7 @@ tests:
             exp_annotations:
               summary: "No successful backup of ledgercore-db in the last 24 h"
 
-  # 2. The series is absent (never scraped, or backup never triggered).
+  # 2. Both series are absent (never scraped, or backup never triggered).
   - interval: 10m
     input_series:
       - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="other-db"}'
@@ -42,12 +44,19 @@ tests:
               cluster: ledgercore-db
             exp_annotations:
               summary: "No successful backup of ledgercore-db in the last 24 h"
+          - exp_labels:
+              severity: critical
+              cluster: lookout-db
+            exp_annotations:
+              summary: "No successful backup of lookout-db in the last 24 h"
 
   # 3. The metric reports 0 (no backup recorded yet).
   - interval: 10m
     input_series:
       - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="ledgercore-db"}'
         values: "0x200"
+      - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="lookout-db"}'
+        values: "946684800+600x200"
     alert_rule_test:
       - eval_time: 1h
         groupname: drydock-backups
@@ -59,15 +68,35 @@ tests:
             exp_annotations:
               summary: "No successful backup of ledgercore-db in the last 24 h"
 
-  # 4. Fresh backup reported by both instances: no alert.
+  # 4. Fresh backups (ledgercore-db on both instances, lookout-db): no alert.
   - interval: 10m
     input_series:
       - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="ledgercore-db",pod="ledgercore-db-1"}'
         values: "946684800+600x200"
       - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="ledgercore-db",pod="ledgercore-db-2"}'
         values: "946684800+600x200"
+      - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="lookout-db"}'
+        values: "946684800+600x200"
     alert_rule_test:
       - eval_time: 26h
         groupname: drydock-backups
         alertname: CNPGBackupStale
         exp_alerts: []
+
+  # 5. lookout-db stale while ledgercore-db is fresh: one alert, for lookout-db.
+  - interval: 10m
+    input_series:
+      - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="ledgercore-db"}'
+        values: "946684800+600x200"
+      - series: 'barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="lookout-db"}'
+        values: "946684800x200"
+    alert_rule_test:
+      - eval_time: 26h
+        groupname: drydock-backups
+        alertname: CNPGBackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              cluster: lookout-db
+            exp_annotations:
+              summary: "No successful backup of lookout-db in the last 24 h"

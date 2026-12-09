@@ -16,10 +16,26 @@ spec:
     - host: lookout.drydock.nrcde.xyz
       http:
         paths:
+          # API and WebSocket (/ws/v1/dashboard, via the lookout.bearer
+          # subprotocol) go to the backend, everything else to the dashboard.
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: lookout-backend
+                port:
+                  name: http
+          - path: /ws
+            pathType: Prefix
+            backend:
+              service:
+                name: lookout-backend
+                port:
+                  name: http
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: lookout
+                name: lookout-frontend
                 port:
                   name: http

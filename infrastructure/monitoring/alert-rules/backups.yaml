@@ -11,8 +11,9 @@
 # Both instances expose the same value; `max by (cluster)` merges them.
 # The `cluster` label is added by the VMPodScrape relabeling in apps/*/db/base.
 #
-# lookout-db is added in Phase 5, with its cluster (an absent() rule for a
-# cluster that does not exist yet would page Discord permanently).
+# lookout-db is in the list since Phase 5: enable this together with the
+# lookout-db Application (an absent() rule for a cluster that does not exist
+# would page Discord until it does; its first backup is taken at bootstrap).
 #
 # E2E test (Decision Q-13): lower 86400 to 300 in one commit, observe Discord,
 # restore 86400 in a second commit; reference both in the test report.
@@ -27,11 +28,12 @@ spec:
       rules:
         - alert: CNPGBackupStale
           expr: |
-            (time() - max by (cluster) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="ledgercore-db"}) > 86400)
-            or (max by (cluster) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="ledgercore-db"}) == 0)
+            (time() - max by (cluster) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster=~"ledgercore-db|lookout-db"}) > 86400)
+            or (max by (cluster) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster=~"ledgercore-db|lookout-db"}) == 0)
             or label_replace(absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="ledgercore-db"}), "cluster", "ledgercore-db", "", "")
+            or label_replace(absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{cluster="lookout-db"}), "cluster", "lookout-db", "", "")
           for: 10m
           labels:
             severity: critical
           annotations:
-            summary: "No successful backup of ledgercore-db in the last 24 h"
+            summary: "No successful backup of {{ $labels.cluster }} in the last 24 h"

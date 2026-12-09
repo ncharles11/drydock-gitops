@@ -6,7 +6,11 @@ resources:
 # issuer-prod for issuer-staging in this list (one-line commit).
 components:
   - ../../../../_components/issuer-prod
-# Written by CI (`kustomize edit set image`): never :latest, always a digest.
+# Written by the lookout CI (`kustomize edit set image`, both images in one
+# commit): never :latest, always a digest. The placeholders are replaced by
+# the first CI run, before the Application is enabled.
 images:
-  - name: ghcr.io/ncharles11/lookout
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # TODO: first CI run
+  - name: ghcr.io/ncharles11/lookout-backend
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - name: ghcr.io/ncharles11/lookout-frontend
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

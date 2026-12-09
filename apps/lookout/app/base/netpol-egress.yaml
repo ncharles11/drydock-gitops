@@ -1,0 +1,58 @@
+# Egress of the Lookout pods (defence in depth against SSRF, in addition to
+# the backend's own target check). The backend probes arbitrary PUBLIC
+# targets, so it may reach the Internet but no private, link-local
+# (169.254.169.254: OCI instance metadata), CGNAT (Tailscale) or loopback
+# range; in-cluster it reaches only DNS and its own database.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lookout   # backend pods and the migrate Job
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: lookout-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8       # VCN, pod and service CIDRs
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10    # CGNAT / Tailscale
+              - 169.254.0.0/16   # link-local, instance metadata
+              - 127.0.0.0/8
+              - 0.0.0.0/8
+---
+# The dashboard only serves static files: no egress at all.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lookout-frontend
+  policyTypes:
+    - Egress

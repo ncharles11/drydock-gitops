@@ -18,6 +18,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: lookout
+                name: lookout-frontend
                 port:
                   name: http
