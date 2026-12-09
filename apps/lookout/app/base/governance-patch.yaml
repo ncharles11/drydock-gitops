@@ -2,7 +2,7 @@
 # Quota includes the CNPG pods and Barman Cloud Plugin sidecars (§11.2).
 # Requests: DB 2 x (768 + 256 sidecar) = 2048Mi, backend 2 x 128, frontend
 # 2 x 32, migrate Job 64 -> 2432Mi. Limits: 2 x (768 + 512) + 2 x 256 +
-# 2 x 64 + 128 -> 3328Mi. Headroom for one surge pod during a rollout.
+# 2 x 64 + 128 -> 3328Mi; a rollout adds 256 + 64 (surge) -> 3648Mi.
 
 apiVersion: v1
 kind: ResourceQuota
@@ -13,6 +13,10 @@ spec:
     requests.memory: 2688Mi
     limits.memory: 3840Mi
     requests.cpu: "1"
-    limits.cpu: "3" # DB 2 x (500m + 200m sidecar) + backend 2 x 500m + frontend + Job
+    # DB 2 x (500m + 200m sidecar) = 1400m, backend 2 x 500m, frontend 2 x 100m
+    # = 2600m steady; a rollout adds a surge backend (500m), a surge frontend
+    # (100m) and the migrate Job (250m) -> 3450m. "3" blocked the first
+    # rolling restart (2026-12-09, FailedCreate: exceeded quota limits.cpu).
+    limits.cpu: "4"
     persistentvolumeclaims: "2"
     services.loadbalancers: "0"
