@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: idle-guard
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  # TEMPORARY memory ballast against Always Free idle reclamation (R-18).
+  # Remove with Phase 5 (see infrastructure/idle-guard/daemonset.yaml).
+  source:
+    repoURL: https://github.com/ncharles11/drydock-gitops.git
+    targetRevision: main
+    path: infrastructure/idle-guard
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: idle-guard
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

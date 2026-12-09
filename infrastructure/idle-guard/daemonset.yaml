@@ -1,0 +1,65 @@
+# TEMPORARY (risk R-18): artificial memory use on the workers so Oracle does not
+# deem them idle (Always Free rule: over 7 days CPU p95, network AND memory all
+# < 20 %). Measured 2026-12-09: worker-1 17.6 % memory / 20.1 % CPU p95,
+# worker-2 21.1 % / 21.4 %. 1 GiB held in tmpfs (+~13 % of 7.7 GiB) puts both
+# workers above 30 %; page cache would not count (MemAvailable reclaims it),
+# tmpfs pages do. The master is safe on its own (37 % memory).
+# REMOVE when Phase 5 (Lookout, TimescaleDB, AnomaCheck) runs on the workers
+# and NodeIdleReclamationRisk stays quiet without it.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: memory-ballast
+  namespace: idle-guard
+  labels:
+    app.kubernetes.io/name: memory-ballast
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: memory-ballast
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: memory-ballast
+    spec:
+      priorityClassName: idle-guard
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 5
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ballast
+          image: busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+          command: ["sh", "-c"]
+          args:
+            - dd if=/dev/zero of=/ballast/fill bs=1M count=1024 2>/dev/null && echo "holding 1 GiB" && while true; do sleep 3600; done
+          resources:
+            # tmpfs pages are charged to the container: request = limit so the
+            # scheduler accounts for the full 1 GiB (Guaranteed QoS).
+            requests: {cpu: 5m, memory: 1100Mi}
+            limits: {cpu: 5m, memory: 1100Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: ballast
+              mountPath: /ballast
+      volumes:
+        - name: ballast
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1050Mi

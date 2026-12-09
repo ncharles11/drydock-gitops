@@ -1,0 +1,10 @@
+# Below every real workload (default priority 0): the scheduler preempts the
+# ballast first if a real pod needs the memory.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: idle-guard
+value: -100
+preemptionPolicy: Never
+globalDefault: false
+description: "Memory ballast against Always Free idle reclamation (R-18); preempted first."
