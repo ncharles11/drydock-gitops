@@ -18,7 +18,7 @@ spec:
       type: RuntimeDefault
   containers:
     - name: crash
-      image: busybox:1.37.0
+      image: busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
       command: ["sh", "-c", "exit 1"]
       resources:
         requests: {cpu: 10m, memory: 16Mi}

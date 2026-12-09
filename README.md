@@ -20,6 +20,7 @@ flowchart TD
         Users["Internet users"]
         DNS["DNS wildcard<br/>*.drydock.nrcde.xyz (Porkbun)"]
         LE["Let's Encrypt<br/>ACME HTTP-01"]
+        Discord["Discord webhook<br/>alert channel"]
     end
 
     subgraph GitHub
@@ -54,6 +55,17 @@ flowchart TD
                     DB[("CNPG ledgercore-db<br/>2 instances")]
                 end
                 Planned["Lookout and AnomaCheck<br/>planned, Phase 5"]:::planned
+                subgraph MonitoringNS["monitoring namespace"]
+                    VMAgent["vmagent + vmalert<br/>30 s rule evaluation"]
+                    VM[("VictoriaMetrics<br/>15 d retention")]
+                    AM["Alertmanager<br/>Discord receiver"]
+                    Grafana["Grafana<br/>ClusterIP only"]
+                end
+                subgraph LoggingNS["logging namespace"]
+                    Alloy["Grafana Alloy<br/>DaemonSet"]
+                    Loki[("Loki<br/>7 d retention")]
+                end
+                Ballast["idle-guard<br/>memory ballast on workers<br/>TEMPORARY, R-18"]
             end
         end
     end
@@ -95,6 +107,16 @@ flowchart TD
     DB -->|"WAL archive and base backups, Barman Cloud Plugin"| BucketL
     DB -.->|"planned"| BucketLk
     Admin -->|"OpenTofu state"| BucketTF
+
+    VMAgent -->|"scrape metrics"| API
+    VMAgent -->|"scrape database metrics :9187"| DB
+    VMAgent -->|"remote write"| VM
+    VM -->|"alert rules"| AM
+    AM -->|"alerts via Discord webhook"| Discord
+    Grafana -->|"datasource"| VM
+    Grafana -->|"datasource"| Loki
+    Alloy -->|"reads pod logs via the Kubernetes API, pushes to Loki"| Loki
+    Tailnet -->|"kubectl port-forward to Grafana"| Grafana
 
     classDef planned stroke-dasharray:5 5,fill:#ffffff,color:#555555
 ```
@@ -150,7 +172,8 @@ sequenceDiagram
 | CI | GitHub Actions on `ubuntu-24.04-arm` | Kustomize v5.8.3 in `validate.yml` |
 | Infrastructure as code | OpenTofu and Ansible | Maintained in `drydock-infra` |
 | Access | Tailscale | Tailnet tag `tag:drydock-node` |
-| Observability | VictoriaMetrics, Grafana, Loki, Alloy | Planned, Phase 4 |
+| Observability | VictoriaMetrics, Grafana, Loki, Alloy, Alertmanager (Discord) | victoria-metrics-k8s-stack 0.98.1 (VictoriaMetrics v1.156.0), Loki 7.7.0, Alloy 1.16.0 |
+| Idle-capacity guard | Memory ballast DaemonSet (`idle-guard`) | Temporary, workers only (R-18) |
 
 ## Prerequisites
 
@@ -229,7 +252,8 @@ drydock-gitops/
 │   └── apps/                       One Application per workload and database
 ├── infrastructure/                 Helm values and manifests for the platform components
 │   ├── argocd/  cert-manager/ (issuers/)  cloudnative-pg/  barman-cloud-plugin/
-│   ├── namespaces/  traefik/  monitoring/ (alert-rules/, dashboards/, secrets/)  logging/
+│   ├── namespaces/  traefik/  logging/ (Loki and Alloy values)  idle-guard/ (temporary, R-18)
+│   ├── monitoring/                 VictoriaMetrics stack values, alert-rules/ (+ tests/), scrapes/, dashboards/, secrets/
 ├── apps/
 │   ├── _components/                Shared Kustomize components
 │   │   ├── netpol-baseline/        Default-deny ingress and allow rules
@@ -253,17 +277,17 @@ Argo CD applies Applications in wave order. Each Application waits for the previ
 | -1 | `argocd` (self-managed), `namespaces` | Argo CD adopts its own Helm release; namespaces are created |
 | 0 | `cert-manager`, `cloudnative-pg` | Operators and CRDs |
 | 1 | `cluster-issuers`, `barman-cloud-plugin` | ClusterIssuers and the backup plugin |
-| 2 | `traefik-config` | Traefik customisation |
+| 2 | `traefik-config`, `monitoring`, `logging`, `idle-guard` | Traefik customisation; VictoriaMetrics stack with Alertmanager and Discord; Loki and Alloy; memory ballast on the workers (temporary, R-18) |
 | 3 | `ledgercore-db` | CloudNativePG cluster for LedgerCore |
 | 4 | `ledgercore` | Application |
 
-Not yet enabled (commented in `clusters/prod/kustomization.yaml`): `monitoring` and `logging` (Phase 4), `lookout`, `lookout-db` and `anomacheck` (Phase 5).
+Not yet enabled (commented in `clusters/prod/kustomization.yaml`): `lookout`, `lookout-db` and `anomacheck` (Phase 5).
 
 Database Applications (`ledgercore-db`, and `lookout-db` when enabled) have `prune: false`. A Git mistake must never delete a CloudNativePG cluster.
 
 ## Deployment Flow
 
-The measured result of the Phase 3 acceptance test (AC-3), from a `git push` to the new version serving traffic:
+The measured result of the Phase 3 acceptance test (AC-3), from a `git push` to the new version serving traffic. That run did not use a continuous probe. Phase 4 measured zero downtime under a continuous probe, after a 10-second `preStop` sleep was added to the LedgerCore Deployment so that Traefik stops routing to terminating pods (see Results):
 
 | Step | Time |
 | :-- | :-- |
@@ -271,7 +295,7 @@ The measured result of the Phase 3 acceptance test (AC-3), from a `git push` to 
 | CI green and `gitops-bot` commit | About 3 min |
 | Argo CD picks up the commit (polling) | About 5.5 min after the push |
 | PreSync migration Job (`alembic upgrade head`) | 19 s |
-| Rolling update, no downtime | About 15 s |
+| Rolling update | About 15 s |
 | **Total, push to production** | **About 9.5 min** |
 
 ## Disaster Recovery
@@ -298,16 +322,26 @@ For the full runbook, see the architecture document.
 | TimescaleDB image on ARM64 | Proof of concept | Passed (Plan A), `ghcr.io/ncharles11/cnpg-timescaledb:18.7-ts2.32.2` | Passed |
 | Push to production (AC-3) | n/a | About 9.5 min | Measured |
 | R-10, Barman Cloud against OCI S3 | Compatibility | Closed | Closed |
+| Network isolation (AC-1, `tests/netpol.sh`) | Allowed and blocked flows as designed | 13 passed, 0 failed, 17 s (4 allowed, 9 blocked) | Passed, 2026-12-09 |
+| Crash-loop alert to Discord (AC-6a) | < 5 min | About 4 min 24 s from pod creation to the Discord message | Passed, 2026-12-09 |
+| Alert rule unit tests (AC-6b) | Pass in CI | Backup freshness and `NodeIdleReclamationRisk` tests green (`vmalert-tool` v1.156.0) | Passed |
+| Zero-downtime rolling update | No errors under load | 400/400 HTTP 200 during a 44 s rolling restart under a ~5 req/s probe (before the fix: 3 × 502 and 1 timeout) | Measured, 2026-12-09 |
+| LedgerCore Redis outage | Recovery without an API restart | Rate-limit headers back 4 s after Redis returned; Celery worker reconnected in about 2 min | Measured, 2026-12-09 |
+| Memory, `monitoring` namespace | n/a | About 848 MiB used (requests 960 MiB, limits 2048 MiB) | Measured, 2026-12-09 |
+| Memory, `logging` namespace | n/a | About 329 MiB used (requests 640 MiB, limits 1392 MiB) | Measured, 2026-12-09 |
+| Node memory used (about 7.7 GiB per node) | n/a | Master 37-38 %, worker-1 17.6 %, worker-2 21.1 % before the temporary ballast; 38.5 %, 30.6 %, 33.7 % with it | Measured, 2026-12-09 |
 
 ## Known Limitations
 
 - The SendGrid API key is not configured yet, so e-mails fail in the Celery worker.
 - Redis is ephemeral: queued tasks are lost on restart.
-- The API checks Redis only once, at startup. Planned fix: Phase 4.
 - Node-loss failover is not measured yet. Planned: Phase 6.
-- Monitoring and logging (VictoriaMetrics, Grafana, Loki, Alloy, Discord alerts) are not enabled yet. Planned: Phase 4.
 - Lookout and AnomaCheck are not deployed yet. Planned: Phase 5.
 - The full DR drill is not run yet. Planned: Phase 6.
+- The workers run a temporary memory ballast (`idle-guard`) so that Oracle does not treat them as idle (R-18). It is removed once Phase 5 workloads keep the nodes busy without it.
+- The `CNPGBackupStale` rule covers LedgerCore only. The Lookout rule arrives with `lookout-db` in Phase 5.
+- Grafana has no public Ingress. It is reached with `kubectl port-forward` over Tailscale.
+- The Discord end-to-end test of the 24 h freshness rule (threshold lowered to 5 min through Git) is not recorded as run. The CI unit tests and a real alert firing during enablement are recorded. Open point, see the architecture document.
 
 ## Project Status
 
@@ -316,17 +350,17 @@ For the full runbook, see the architecture document.
 | 1 | Infrastructure and cluster bootstrap | Done |
 | 2 | Database and backup validation (CloudNativePG, Object Storage, failover, DR restore) | Done |
 | 3 | GitOps deployment flow and LedgerCore MVP | Done, MVP milestone reached on 2026-12-08 |
-| 4 | Monitoring and logging | Planned |
+| 4 | Monitoring, logging, hardening and acceptance tests (AC-1, AC-6) | Done, 2026-12-09 (one optional alert tweak open) |
 | 5 | Lookout and AnomaCheck | Planned |
 | 6 | Node-loss failover and full DR drill | Planned |
 
 ## Running Tests
 
-- **CI (`.github/workflows/validate.yml`)**: runs on every pull request and on push to `main`. It renders every Kustomize build and unit-tests the backup-freshness alert rule with `vmalert-tool`.
-- **Cluster checks (`tests/`)**: run against a live cluster with `kubectl` access.
-  - `tests/netpol.sh`: AC-1, network isolation
+- **CI (`.github/workflows/validate.yml`)**: runs on every pull request and on push to `main`. It renders every Kustomize build and unit-tests two alert rules with `vmalert-tool`: the backup-freshness rule and the `NodeIdleReclamationRisk` rule.
+- **Cluster checks (`tests/`)**: run against a live cluster with `kubectl` access. See [`tests/README.md`](tests/README.md) for how to run each one.
+  - `tests/netpol.sh`: AC-1, network isolation (13 checks, passed 2026-12-09)
   - `tests/worker-loss.sh`: AC-4, worker resilience (skeleton)
-  - `tests/crashloop-pod.yaml`: AC-6(a), crash-loop alert
+  - `tests/crashloop-pod.yaml`: AC-6(a), crash-loop alert (passed 2026-12-09)
 - AC-2 (external scan) and AC-5 (DR drill) are in `drydock-infra`.
 
 ## Deployment
