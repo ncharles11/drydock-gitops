@@ -100,3 +100,13 @@ victoria-metrics-operator:
   resources:
     requests: {cpu: 20m, memory: 64Mi}
     limits: {cpu: 300m, memory: 256Mi}
+
+# Loki (logging namespace, Phase 4) as a Grafana datasource.
+defaultDatasources:
+  extra:
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki.logging.svc.cluster.local:3100
+      isDefault: false

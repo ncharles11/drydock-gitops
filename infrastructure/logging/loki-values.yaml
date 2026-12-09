@@ -49,3 +49,8 @@ test:
   enabled: false
 minio:
   enabled: false
+# The rules sidecar is for Loki ruler rules, which this platform does not use
+# (alerting is in vmalert, §10.2).
+sidecar:
+  rules:
+    enabled: false

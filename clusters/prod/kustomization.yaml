@@ -15,7 +15,7 @@ resources:
   # wave 2
   - infrastructure/traefik-config.yaml
   - infrastructure/monitoring.yaml
-  # infrastructure/logging.yaml  # enabled in Phase 4
+  - infrastructure/logging.yaml
   # wave 3
   - apps/ledgercore-db.yaml
   # apps/lookout-db.yaml  # enabled in Phase 5 (TimescaleDB image validated by the Phase 2 PoC)

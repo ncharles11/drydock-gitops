@@ -10,7 +10,7 @@ alloy:
     create: true
     content: |
       // Each DaemonSet pod only tails pods on its own node. The chart sets
-      // HOSTNAME from spec.nodeName (TODO: confirm in the rendered DaemonSet).
+      // HOSTNAME from spec.nodeName (checked in the rendered DaemonSet).
       discovery.kubernetes "pods" {
         role = "pod"
         selectors {
@@ -49,3 +49,7 @@ alloy:
           url = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
         }
       }
+configReloader:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {cpu: 50m, memory: 64Mi}
